@@ -123,8 +123,36 @@ jobs:
             echo "- [listar los archivos reales del repo que implementan esta feature]"
             echo
             echo "Usá Estado 'Completo' si la funcionalidad está terminada en el"
-            echo "código, o 'Parcial' si está incompleta. No crees plan.md — solo"
-            echo "spec.md. No modifiques ningún otro archivo del repo."
+            echo "código, o 'Parcial' si está incompleta. No crees plan.md."
+            echo
+            echo "Además, creá o actualizá el archivo 'sdd-project.json' en la RAÍZ"
+            echo "del repo (no dentro de $SPECS_DIR) con el resumen general del"
+            echo "proyecto, inferido del código (package.json, build.gradle,"
+            echo "README, Dockerfile, CI, etc.). Si el archivo ya existe, conservá"
+            echo "los valores que ya tenga y solo completá lo que falte o esté"
+            echo "vacío — no borres información existente. Usá EXACTAMENTE esta"
+            echo "forma de JSON (array vacío [] si no podés inferir ese dato,"
+            echo "nunca inventes datos que no estén en el código):"
+            echo
+            echo '{'
+            echo '  "nombre": "...",'
+            echo '  "desc": "qué hace el proyecto y para quién, 1-2 frases",'
+            echo '  "version": "...",'
+            echo '  "estado": "En desarrollo | MVP | Producción | Mantenimiento",'
+            echo '  "repo": "owner/repo",'
+            echo '  "stack": [["Capa", "Tecnología", "Notas"]],'
+            echo '  "urls": [["Servicio", "https://..."]],'
+            echo '  "tenants": [["Nombre", "tenant_id", "Dataset BQ"]],'
+            echo '  "reglas": ["regla global 1", "regla global 2"],'
+            echo '  "envs": [["VARIABLE", "Dónde", "Para qué"]],'
+            echo '  "adrs": [["Decisión tomada", "Por qué"]]'
+            echo '}'
+            echo
+            echo "'stack' es la pila tecnológica real (lenguaje, framework, base de"
+            echo "datos, etc.) que encuentres en el código — no la inventes."
+            echo "'tenants' y 'urls' probablemente queden vacíos salvo que el"
+            echo "código los mencione explícitamente. No modifiques ningún otro"
+            echo "archivo del repo."
           } > /tmp/prompt.txt
 
       - name: Generar specs con Claude Code
@@ -137,11 +165,11 @@ jobs:
         run: |
           BRANCH="specs/desde-codigo-${{ github.run_number }}"
           git checkout -b "$BRANCH"
-          git add -A -- "docs/specs"
+          git add -A -- "docs/specs" "sdd-project.json"
           if git diff --cached --quiet; then
             echo "changed=false" >> "$GITHUB_OUTPUT"
           else
-            git commit -m "specs: documentar retroactivamente features existentes del código"
+            git commit -m "specs: documentar retroactivamente features existentes del código (+ resumen del proyecto)"
             git push origin "$BRANCH"
             echo "changed=true" >> "$GITHUB_OUTPUT"
             echo "branch=$BRANCH" >> "$GITHUB_OUTPUT"
